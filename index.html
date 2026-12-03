@@ -35,10 +35,17 @@
         #visor-foto-panel { max-height:90vh; overflow-y:auto; }
         #mensaje-caduco {position:fixed;left:50%;bottom:7%;transform:translateX(-50%); max-width:min(620px,84vw);display:none;padding:13px 22px;background:rgba(12,16,23,.92);border:1px solid #9ea4af;color:#e8ebf1;font:16px 'Courier New',monospace;text-align:center;letter-spacing:.4px;pointer-events:none;z-index:40;}
         #mensaje-caduco.activo{display:block;}
+        #btn-mute {position:fixed;top:max(14px, env(safe-area-inset-top));left:14px;z-index:50;padding:8px 12px;background:rgba(11,17,25,.77);color:#D5DFE9;border:1px solid rgba(174,185,196,.65);font:12px/1.5 "Courier New",monospace;letter-spacing:1px;cursor:pointer;}
+        #btn-mute:hover {background:rgba(89,107,131,.86);}
+        #btn-full {position:fixed;top:calc(max(14px, env(safe-area-inset-top)) + 40px);left:14px;z-index:50;padding:8px 12px;background:rgba(11,17,25,.77);color:#D5DFE9;border:1px solid rgba(174,185,196,.65);font:12px/1.5 "Courier New",monospace;letter-spacing:1px;cursor:pointer;}
+        #btn-full:hover {background:rgba(89,107,131,.86);}
 
         #pov-entrar, #pov-salir { display: none !important; }
         #pov-hud { display: none; position: fixed; inset: 0; z-index: 12; pointer-events: none; }
         body.modo-pov #pov-hud { display: block; }
+        #pov-cruz { display: none; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: rgba(232,235,240,.85); box-shadow: 0 0 4px rgba(0,0,0,.6); pointer-events: none; transition: transform .12s ease, background .12s ease; }
+        body.modo-pov.pov-bloqueado #pov-cruz { display: block; }
+        body.modo-pov.pov-bloqueado.pov-apunta #pov-cruz { transform: scale(1.9); background: #FFE9A8; box-shadow: 0 0 8px rgba(255,233,168,.9); }
         #pov-ayuda {
             position: absolute;
             top: max(16px, env(safe-area-inset-top));
@@ -97,6 +104,59 @@
         @media (max-width: 370px) {
             #pov-ayuda { max-width: 180px; }
         }
+        #menu-inicio {
+            position: fixed; inset: 0; z-index: 70;
+            display: flex; flex-direction: column; gap: 18px;
+            align-items: center; justify-content: center;
+            background: #05070c; color: #e8ebf1;
+            font-family: "Courier New", monospace; text-align: center;
+            padding: 24px;
+        }
+        #menu-inicio.oculto { display: none; }
+        #menu-inicio h1 {
+            margin: 0; font-size: clamp(44px, 10vw, 96px);
+            letter-spacing: 18px; font-weight: normal; color: #f3f4f7;
+            cursor: pointer; user-select: none;
+            transition: transform 0.25s ease;
+        }
+        #menu-inicio h1:hover { transform: scale(1.03); }
+        #menu-inicio p {
+            margin: 0; max-width: min(560px, 86vw);
+            font-size: 14px; line-height: 1.8; color: #b8becc;
+        }
+        #btn-comenzar {
+            margin-top: 8px; padding: 12px 44px;
+            background: #1d2530; color: #f3f4f7;
+            border: 1px solid #7f8795;
+            font: 16px "Courier New", monospace; letter-spacing: 3px;
+            cursor: pointer;
+        }
+        #btn-comenzar:hover:not(:disabled) { background: #596b83; }
+        #btn-comenzar:disabled { opacity: 0.45; cursor: wait; }
+        #carga-estado {
+            margin: 0; min-height: 18px;
+            font-size: 12px; letter-spacing: 2px; color: #7f8795;
+        }
+        #menu-pausa {
+            position: fixed; inset: 0; z-index: 65;
+            display: flex; flex-direction: column; gap: 18px;
+            align-items: center; justify-content: center;
+            background: rgba(5, 7, 12, 0.92); color: #e8ebf1;
+            font-family: "Courier New", monospace; text-align: center;
+        }
+        #menu-pausa.oculto { display: none; }
+        #menu-pausa h2 {
+            margin: 0; font-size: clamp(28px, 6vw, 52px);
+            letter-spacing: 12px; font-weight: normal; color: #f3f4f7;
+        }
+        #menu-pausa button {
+            padding: 10px 38px;
+            background: #1d2530; color: #f3f4f7;
+            border: 1px solid #7f8795;
+            font: 14px "Courier New", monospace; letter-spacing: 3px;
+            cursor: pointer; min-width: 220px;
+        }
+        #menu-pausa button:hover { background: #596b83; }
     </style>
     <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="sonidos.js"></script>
@@ -111,8 +171,22 @@
 <script src="camara-seguidora.js"></script>
 </head>
 <body class="solo-pov">
+    <div id="menu-inicio" role="dialog" aria-label="Menú de arranque">
+        <h1>CADUCO</h1>
+        <p>Experiencia interactiva de 3 minutos.<br>En PC mové el mouse para mirar. En celular, arrastrá para mirar. Tocá los objetos para explorar.<br>En PC movete con WASD o flechas; en celular, con las flechas de la esquina.</p>
+        <button id="btn-comenzar" type="button" disabled>CARGANDO...</button>
+        <p id="carga-estado">Cargando modelos y sonidos…</p>
+    </div>
+    <button id="btn-mute" type="button" aria-label="Silenciar o activar sonido">SONIDO ON</button>
+    <button id="btn-full" type="button" aria-label="Entrar o salir de pantalla completa">PANTALLA FULL</button>
+    <div id="menu-pausa" class="oculto" role="dialog" aria-label="Pausa">
+        <h2>PAUSA</h2>
+        <button id="btn-reanudar" type="button">REANUDAR</button>
+        <button id="btn-salir" type="button">SALIR</button>
+    </div>
     <div id="pov-hud" aria-label="Controles de primera persona">
-        <div id="pov-ayuda">Arrastrá para mirar. Tocá los objetos para explorar. En PC, movete con WASD o flechas. En celular, usá las flechas de la esquina.</div>
+        <div id="pov-cruz" aria-hidden="true"></div>
+        <div id="pov-ayuda">En PC mové el mouse para mirar. Apoyá el cursor en el borde para girar 360°. Click en la escena para bloquear y girar libre. En celular, arrastrá para mirar.</div>
         <div id="pov-movil" aria-label="Desplazamiento en la habitación">
             <button class="pov-flecha" type="button" data-pov-direccion="adelante" aria-label="Avanzar">↑</button>
             <button class="pov-flecha" type="button" data-pov-direccion="izquierda" aria-label="Ir a la izquierda">←</button>
@@ -120,9 +194,10 @@
             <button class="pov-flecha" type="button" data-pov-direccion="derecha" aria-label="Ir a la derecha">→</button>
         </div>
     </div>
-    <a-scene pov-caduco cursor="rayOrigin: mouse; fuse: false" raycaster="objects: .interactivo" renderer="antialias: true; colorManagement: true" background="color: #C3C8D1">
+    <!-- TEST: final a los 15s (revertir a 60s). -->
+    <a-scene pov-caduco final-caduco vr-mode-ui="enabled: false" cursor="rayOrigin: mouse; fuse: false" raycaster="objects: .interactivo" renderer="antialias: true; colorManagement: true; pixelRatio: 1.0" background="color: #C3C8D1">
 
-<a-assets>
+<a-assets timeout="30000">
 <!-- modelos -->
 <a-asset-item
         id="modelo-lampara"
@@ -139,15 +214,20 @@
 </a-asset-item>
 
 
-<img id="paisaje-original-caduco" src="assets/imagenes/ventana/paisaje.png">
-<a-asset-item id="modelo-planta" src="assets/modelos/plant_interior_decoration.glb"></a-asset-item>
+    <a-asset-item id="modelo-planta" src="assets/modelos/plant_interior_decoration.glb"></a-asset-item>
+    <a-asset-item id="modelo-planta-cc0" src="assets/modelos/planta_cc0/potted_plant_04_1k.gltf"></a-asset-item>
 <a-asset-item id="modelo-camara-seguridad" src="assets/modelos/camara_seguridad_normalizada.glb"></a-asset-item>
 <a-asset-item id="modelo-pc-retro" src="assets/modelos/retro_crt_computer_1990s_desktop_pc.glb"></a-asset-item>
 <img id="hermana-hamaca-textura" src="assets/imagenes/ventana/hermana_hamaca.png">
+<img id="pasto-ventana" src="assets/imagenes/ventana/pasto.png">
+<img id="arbol-ventana" src="assets/imagenes/ventana/arbol.png">
 <img id="textura-pierna_izquierda" src="assets/imagenes/ventana/pierna_izquierda.png">
 <img id="textura-pierna_derecha" src="assets/imagenes/ventana/pierna_derecha.png">
 <img id="foto-portarretrato" src="assets/imagenes/foto_portarretrato.png">
-<img id="textura-pared" src="assets/imagenes/texturas/pared_tapiz.png">
+<img id="textura-pared" src="assets/imagenes/texturas/pared_yeso_cc0.jpg">
+<img id="textura-piso-madera" src="assets/imagenes/texturas/piso_madera_cc0.jpg">
+<img id="textura-puerta-madera" src="assets/imagenes/texturas/puerta_madera_cc0.jpg">
+<img id="textura-repisa-madera" src="assets/imagenes/texturas/repisa_madera_cc0.jpg">
 <img id="textura-alfombra" src="assets/imagenes/texturas/alfombra_felpuda.png">
 <img id="textura-manta" src="assets/imagenes/texturas/manta_tela.png">
 <img id="poster-jurassic-texturizado" src="assets/imagenes/posters/jurassic_park_texturizado.png">
@@ -171,23 +251,49 @@
     width="4"
     height="0.2"
     depth="4.60"
-    color="#777B83">
+    color="#7E848D"
+    material="src: #textura-piso-madera; repeat: 2 2; roughness: 0.8; metalness: 0">
 </a-box>
 <a-box id="piso-anexo-derecha"
     position="2.55 -0.1 -3.45"
     width="1.20"
     height="0.2"
     depth="4.60"
-    color="#777B83">
+    color="#7E848D"
+    material="src: #textura-piso-madera; repeat: 1 2; roughness: 0.8; metalness: 0">
 </a-box>
-<!-- pared atras -->
+<!-- pared atras con vano para la ventana (vano x -1.575..-0.225, y 1.075..2.125) -->
 <a-box
-    position="0 1.35 -5.7"
-    width="4"
+    position="-1.7875 1.35 -5.7"
+    width="0.425"
     height="2.7"
     depth="0.1"
     color="#9498A3"
-    material="src: #textura-pared; repeat: 3 2; roughness: 1; metalness: 0">
+    material="src: #textura-pared; repeat: 0.3 2; roughness: 1; metalness: 0">
+</a-box>
+<a-box
+    position="0.8875 1.35 -5.7"
+    width="2.225"
+    height="2.7"
+    depth="0.1"
+    color="#9498A3"
+    material="src: #textura-pared; repeat: 1.7 2; roughness: 1; metalness: 0">
+</a-box>
+<a-box
+    position="-0.9 0.5375 -5.7"
+    width="1.35"
+    height="1.075"
+    depth="0.1"
+    color="#9498A3"
+    material="src: #textura-pared; repeat: 1 0.8; roughness: 1; metalness: 0">
+</a-box>
+<a-box
+    position="-0.9 2.4125 -5.7"
+    width="1.35"
+    height="0.575"
+    depth="0.1"
+    color="#9498A3"
+    material="src: #textura-pared; repeat: 1 0.4; roughness: 1; metalness: 0">
 </a-box>
 <!-- pared izquierda -->
  <a-box
@@ -200,11 +306,11 @@
 </a-box>
 <a-box id="techo-pov" visible="true"
        position="0 2.74 -3.45" width="4.00" height="0.08" depth="4.60"
-       color="#9CA1AC" material="src: #textura-pared; roughness: 1; metalness: 0">
+       color="#4E545E" material="src: #textura-pared; roughness: 1; metalness: 0">
 </a-box>
 <a-box id="techo-anexo-pov" visible="true"
        position="2.55 2.74 -3.45" width="1.20" height="0.08" depth="4.60"
-       color="#9CA1AC" material="src: #textura-pared; roughness: 1; metalness: 0">
+       color="#4E545E" material="src: #textura-pared; roughness: 1; metalness: 0">
 </a-box>
 <a-box id="pared-frontal-pov" visible="true"
        position="0 1.35 -1.20" width="4.00" height="2.70" depth="0.10"
@@ -214,6 +320,13 @@
        position="2.55 1.35 -1.20" width="1.20" height="2.70" depth="0.10"
        color="#858A96" material="src: #textura-pared; roughness: 1; metalness: 0">
 </a-box>
+<!-- Reloj de pared funcional con la hora real. -->
+<a-entity id="reloj-pared"
+    class="interactivo"
+    position="-0.20 2.00 -1.29"
+    rotation="0 180 0"
+    reloj-pared>
+</a-entity>
 <a-box id="pared-fondo-anexo"
        position="2.55 1.35 -5.70" width="1.20" height="2.70" depth="0.10"
        color="#9498A3" material="src: #textura-pared; repeat: 1 2; roughness: 1; metalness: 0">
@@ -226,7 +339,8 @@
 <a-entity
     id="camara-seguridad"
     position="0.72 2.48 -1.51"
-    rotation="0 -90 0">
+    rotation="0 -90 0"
+    ciclo-mama-camara>
     <a-gltf-model
         id="camara-seguridad-modelo"
         src="#modelo-camara-seguridad"
@@ -237,11 +351,11 @@
         id="tocar-camara-seguridad"
         class="interactivo"
         mensaje-camara-seguridad
-        position="0 -0.02 0.10"
-        width="0.16"
-        height="0.18"
-        depth="0.27"
-        material="transparent: true; opacity: 0; depthWrite: false; side: double">
+        position="0 -0.08 0.115"
+        width="0.14"
+        height="0.30"
+        depth="0.31"
+        material="color: #FFFFFF; transparent: true; opacity: 0; depthWrite: false; side: double">
     </a-box>
 </a-entity>
 
@@ -270,7 +384,7 @@
         width="1.4"
         height="0.4"
         depth="2"
-        color="#4D5360">
+        color="#2C3D52" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0">
 </a-box>
 <!--colchon-->
 <!-- <a-box
@@ -286,12 +400,12 @@
     width="1.4"
     height="0.9"
     depth="0.1"
-    color="#4D5360">
+    color="#33455B" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0">
 </a-box>
 <!-- Almohadas redondeadas y manta con pliegues, sin mover la cama. -->
 <a-entity id="textiles-cama" textiles-cama></a-entity>
 <!-- Área de contacto: cubre el colchón sin cambiar su apariencia. -->
-<a-box id="tocar-cama" class="interactivo" relato-cama
+ <a-box id="tocar-cama" class="interactivo" manta-caduco
        position="0 0.53 0" width="1.36" height="0.24" depth="1.92"
        material="color: #FFFFFF; transparent: true; opacity: 0; depthWrite: false; side: double">
 </a-box>
@@ -304,7 +418,7 @@
     width="1.4"
     height="0.08"
     depth="0.65"
-    color="#555E6C">
+    color="#3E546C" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.85; metalness: 0">
 </a-box>
 <!-- cajonera -->
 <a-box
@@ -312,7 +426,7 @@
     width="0.42"
     height="0.67"
     depth="0.58"
-    color="#4E5C70">
+    color="#2C3D52" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0">
 </a-box>
 <!-- base -->
 <a-box
@@ -320,7 +434,7 @@
     width="0.36"
     height="0.05"
     depth="0.52"
-    color="#445061">
+    color="#28394E" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0">
 </a-box>
 <!--pata der-->
 <a-box
@@ -328,7 +442,7 @@
     width="0.05"
     height="0.71"
     depth="0.6"
-    color="#454D59">
+    color="#28394E" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0">
 </a-box>
 <!-- Cajones interactivos -->
 <!-- Cajones interactivos -->
@@ -337,33 +451,33 @@
     <a-box id="cajon-superior-frente" class="interactivo"
            position="0 0 0"
            width="0.38" height="0.13" depth="0.02"
-           color="#39485D"></a-box>
+           color="#4A5D75" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.85; metalness: 0"></a-box>
 
     <!-- manija -->
     <a-cylinder position="0 0 0.025"
                 radius="0.008" height="0.14"
                 rotation="0 0 90"
-                color="#A0A8B3"></a-cylinder>
+                color="#BDA576"></a-cylinder>
 
     <!-- base -->
     <a-box position="0 -0.050 -0.135"
            width="0.34" height="0.012" depth="0.25"
-           color="#304051"></a-box>
+           color="#3E546C" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0"></a-box>
 
     <!-- lateral izq -->
     <a-box position="-0.17 -0.005 -0.135"
            width="0.013" height="0.08" depth="0.25"
-           color="#3F5165"></a-box>
+           color="#3E546C" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0"></a-box>
 
     <!-- lateral der -->
     <a-box position="0.17 -0.005 -0.135"
            width="0.013" height="0.08" depth="0.25"
-           color="#3F5165"></a-box>
+           color="#3E546C" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0"></a-box>
 
     <!-- fondo -->
     <a-box position="0 -0.005 -0.255"
            width="0.34" height="0.08" depth="0.012"
-           color="#36475A"></a-box>
+           color="#3E546C" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0"></a-box>
 
     <!-- nota -->
     <a-plane id="nota-cajon"
@@ -381,33 +495,33 @@
     <a-box class="interactivo"
            position="0 0 0"
            width="0.38" height="0.13" depth="0.02"
-           color="#39485D"></a-box>
+           color="#3E546C" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.85; metalness: 0"></a-box>
 
     <!-- manija -->
     <a-cylinder position="0 0 0.025"
                 radius="0.008" height="0.14"
                 rotation="0 0 90"
-                color="#A0A8B3"></a-cylinder>
+                color="#BDA576"></a-cylinder>
 
     <!-- base -->
     <a-box position="0 -0.050 -0.135"
            width="0.34" height="0.012" depth="0.25"
-           color="#304051"></a-box>
+           color="#3E546C" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0"></a-box>
 
     <!-- lateral izq -->
     <a-box position="-0.17 -0.005 -0.135"
            width="0.013" height="0.08" depth="0.25"
-           color="#3F5165"></a-box>
+           color="#3E546C" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0"></a-box>
 
     <!-- lateral der -->
     <a-box position="0.17 -0.005 -0.135"
            width="0.013" height="0.08" depth="0.25"
-           color="#3F5165"></a-box>
+           color="#3E546C" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0"></a-box>
 
     <!-- fondo -->
     <a-box position="0 -0.005 -0.255"
            width="0.34" height="0.08" depth="0.012"
-           color="#36475A"></a-box>
+           color="#3E546C" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0"></a-box>
 </a-entity>
 
 <a-entity id="cajon-inferior" position="-0.42 0.225 0.305" cajon-caduco="documento: false">
@@ -415,37 +529,39 @@
     <a-box class="interactivo"
            position="0 0 0"
            width="0.38" height="0.31" depth="0.02"
-           color="#39485D"></a-box>
+           color="#33455B" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0"></a-box>
 
     <!-- manija -->
     <a-cylinder position="0 0.10 0.025"
                 radius="0.008" height="0.14"
                 rotation="0 0 90"
-                color="#A0A8B3"></a-cylinder>
+                color="#BDA576"></a-cylinder>
 
     <!-- base -->
     <a-box position="0 -0.130 -0.135"
            width="0.34" height="0.012" depth="0.25"
-           color="#304051"></a-box>
+           color="#3E546C" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0"></a-box>
 
     <!-- lateral izq -->
     <a-box position="-0.17 0 -0.135"
            width="0.013" height="0.26" depth="0.25"
-           color="#3F5165"></a-box>
+           color="#3E546C" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0"></a-box>
 
     <!-- lateral der -->
     <a-box position="0.17 0 -0.135"
            width="0.013" height="0.26" depth="0.25"
-           color="#3F5165"></a-box>
+           color="#3E546C" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0"></a-box>
 
     <!-- fondo -->
     <a-box position="0 0 -0.255"
            width="0.34" height="0.26" depth="0.012"
-           color="#36475A"></a-box>
+           color="#3E546C" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0"></a-box>
 </a-entity>
 
 <a-gltf-model
     id="lampara"
+    class="interactivo"
+    lampara-mesa-caduco
     src="#modelo-lampara"
     position="-0.40 0.79 0.1"
     rotation="0 0 0"
@@ -457,10 +573,6 @@
 <a-sphere id="resplandor-lampara-mesa" position="-0.32 1.04 0.10"
           radius="0.020" material="color: #B8B1A0; roughness: 0.5; emissive: #000000; emissiveIntensity: 0">
 </a-sphere>
-<a-box id="tocar-lampara" class="interactivo" lampara-mesa-caduco
-       position="-0.40 0.98 0.1" width="0.36" height="0.42" depth="0.27"
-       material="color: #FFFFFF; transparent: true; opacity: 0; depthWrite: false; side: double">
-</a-box>
 
 <a-entity id="computadora-retro"
           position="0.12 0.79 -0.02"
@@ -480,29 +592,78 @@
         height="0.243"
         material="shader: flat; transparent: true; opacity: 0; side: double; depthWrite: false">
     </a-plane>
+    <a-box
+        id="cpu-computadora"
+        class="interactivo"
+        encender-pc-caduco
+        position="-0.026 0.075 -0.07"
+        width="0.42"
+        height="0.15"
+        depth="0.42"
+        material="color: #FFFFFF; transparent: true; opacity: 0; depthWrite: false; side: double">
+    </a-box>
+    <a-box
+        id="teclado-computadora"
+        class="interactivo"
+        teclado-caduco
+        position="-0.054 0.023 0.289"
+        width="0.44"
+        height="0.05"
+        depth="0.18"
+        material="color: #FFFFFF; transparent: true; opacity: 0; depthWrite: false; side: double">
+    </a-box>
+    <a-box
+        id="raton-computadora"
+        class="interactivo"
+        raton-caduco
+        position="0.238 0.025 0.275"
+        width="0.08"
+        height="0.05"
+        depth="0.11"
+        material="color: #FFFFFF; transparent: true; opacity: 0; depthWrite: false; side: double">
+    </a-box>
 </a-entity>
 </a-entity>
 
 <!-- ventana -->
 <a-entity id="ventana" position="-0.9 1.60 -5.58">
-<!-- vidrio -->
-    <a-plane
-        position="0 0 -0.01"
-        width="1.27"
-        height="0.87"
-        color="#A9B8CC">
-    </a-plane>
-<!-- Paisaje -->
-<a-image
-    id="paisaje-ventana"
-    src="#paisaje-original-caduco"
-    position="0 0 0.008"
-    width="1.16"
-    height="0.87"
-    material="shader: flat">
-</a-image>
-
-<a-entity id="hamaca-pivote" position="-0.029453 0.301328 0.025" hamaca-animada>
+<!-- Pasto en primerísimo plano: capa más cercana del parallax -->
+  <a-image
+    id="pasto-primer-plano"
+    src="#pasto-ventana"
+    position="0 -0.075 -0.20"
+    width="1.50"
+    height="1.125"
+    material="shader: flat; transparent: true; alphaTest: 0.5; side: double">
+  </a-image>
+  <a-image
+    id="pasto-segunda-capa"
+    src="#pasto-ventana"
+    position="-0.12 -0.075 -0.22"
+    rotation="0 0 0"
+    scale="-1 1 1"
+    width="1.40"
+    height="1.05"
+    material="shader: flat; transparent: true; alphaTest: 0.5; side: double">
+  </a-image>
+<a-circle
+    id="suelo-exterior"
+    suelo-exterior
+    position="0 -0.53 -0.15"
+    rotation="-90 0 0"
+    radius="6"
+    segments="48"
+    material="roughness: 1; metalness: 0">
+</a-circle>
+  <a-image
+    id="arbol-fondo"
+    src="#arbol-ventana"
+    position="-0.47 0.23 -1.90"
+    width="2.80"
+    height="1.56"
+    material="shader: flat; transparent: true; alphaTest: 0.5; side: double">
+  </a-image>
+<a-entity id="hamaca-pivote" position="-0.50 0.301328 -1.80" hamaca-animada>
         <!-- pierna izquierda -->
         <a-entity id="pierna_izquierda-pivote" position="-0.041914 -0.505234 0.012">
             <a-image id="pierna_izquierda" src="#textura-pierna_izquierda"
@@ -521,16 +682,18 @@
         </a-entity>
 
     <!-- Niña y asiento sobre las piernas -->
-    <a-image id="hermana-hamaca" class="interactivo"
+    <a-image id="hermana-hamaca"
              src="#hermana-hamaca-textura"
              position="0.029453 -0.301328 0.021"
              width="1.16" height="0.87"
              material="shader: flat; transparent: true; side: double; depthWrite: false">
     </a-image>
 
+    <!-- Único hitbox de la nena: calza su cuerpo (la imagen tiene mucho
+         fondo transparente que antes tragaba clics del aire). -->
     <a-plane id="zona-toque-hamaca" class="interactivo"
-             position="0.02 -0.43 0.047" width="0.34" height="0.42"
-             material="shader: flat; color: #FFFFFF; transparent: true; opacity: 0; side: double; depthWrite: false">
+             position="0.035 -0.40 0.047" width="0.44" height="0.38"
+              material="shader: flat; color: #FFFFFF; transparent: true; opacity: 0; side: double; depthWrite: false">
     </a-plane>
 
     <a-sphere id="destello-hamaca" position="0.19 -0.41 0.049" radius="0.016"
@@ -539,63 +702,99 @@
     </a-sphere>
 </a-entity>
 
-<!-- marco sup-->
+<a-image
+    id="nubes-fondo"
+    nubes-fondo
+    position="0 0.90 -1.20"
+    width="5.00"
+    height="1.40"
+    animation__deriva="property: position; from: -0.45 0.90 -1.20; to: 0.45 0.90 -1.20; dur: 15000; dir: alternate; loop: true; easing: easeInOutSine"
+    material="shader: flat; transparent: true; opacity: 0.95; side: double; depthWrite: false">
+</a-image>
+<a-image
+    id="nubes-fondo-2"
+    nubes-fondo
+    position="0.30 1.10 -0.55"
+    width="6.00"
+    height="1.20"
+    animation__deriva="property: position; from: 0.75 1.10 -0.55; to: -0.15 1.10 -0.55; dur: 22000; dir: alternate; loop: true; easing: easeInOutSine"
+    material="shader: flat; transparent: true; opacity: 0.9; side: double; depthWrite: false">
+</a-image>
+
+<!-- marco integrado al espesor del muro (vano 1.35 x 1.05, muro z -5.75..-5.65).
+         Marcos centrados en z local -0.12 (= mundo -5.70, centro del muro),
+         con depth 0.16 para cubrir el canto y solapar 0.03 a cada lado. -->
+<!-- marco sup -->
     <a-box
-        position="0 0.49 0"
-        width="1.35"
+        position="0 0.525 -0.12"
+        width="1.51"
         height="0.08"
-        depth="0.04"
-        color="#D7DCE2">
+        depth="0.16"
+        color="#2C3D52" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0">
     </a-box>
-<!-- marco inf-->
+<!-- marco inf -->
     <a-box
-        position="0 -0.49 0"
-        width="1.35"
+        position="0 -0.525 -0.12"
+        width="1.51"
         height="0.08"
-        depth="0.04"
-        color="#D7DCE2">
+        depth="0.16"
+        color="#2C3D52" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0">
     </a-box>
 <!-- marco izq -->
     <a-box
-        position="-0.635 0 0"
+        position="-0.675 0 -0.12"
         width="0.08"
-        height="0.90"
-        depth="0.04"
-        color="#D7DCE2">
+        height="1.13"
+        depth="0.16"
+        color="#2C3D52" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0">
     </a-box>
 <!-- marco der -->
     <a-box
-        position="0.635 0 0"
+        position="0.675 0 -0.12"
         width="0.08"
-        height="0.90"
-        depth="0.04"
-        color="#D7DCE2">
+        height="1.13"
+        depth="0.16"
+        color="#2C3D52" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0">
     </a-box>
+<!-- jambas interiores: mismo material oscuro que el marco para que no se vean azules -->
+    <a-box position="0 0.485 -0.12" width="1.35" height="0.02" depth="0.10" color="#2C3D52" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0"></a-box>
+    <a-box position="0 -0.485 -0.12" width="1.35" height="0.02" depth="0.10" color="#2C3D52" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0"></a-box>
+    <a-box position="-0.665 0 -0.12" width="0.02" height="1.05" depth="0.10" color="#2C3D52" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0"></a-box>
+    <a-box position="0.665 0 -0.12" width="0.02" height="1.05" depth="0.10" color="#2C3D52" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0"></a-box>
 <!-- división
     <a-box
         position="0 0 0.025"
         width="0.05"
         height="0.90"
         depth="0.03"
-        color="#D7DCE2">
+        color="#2C3D52">
     </a-box>  -->
+<!-- rejas de la ventana: 6 verticales + 2 horizontales, al centro del vano -->
+<a-cylinder position="-0.5625 0 -0.12" radius="0.015" height="1.05" color="#1A2330" material="roughness: 0.5; metalness: 0.4"></a-cylinder>
+<a-cylinder position="-0.3375 0 -0.12" radius="0.015" height="1.05" color="#1A2330" material="roughness: 0.5; metalness: 0.4"></a-cylinder>
+<a-cylinder position="-0.1125 0 -0.12" radius="0.015" height="1.05" color="#1A2330" material="roughness: 0.5; metalness: 0.4"></a-cylinder>
+<a-cylinder position="0.1125 0 -0.12" radius="0.015" height="1.05" color="#1A2330" material="roughness: 0.5; metalness: 0.4"></a-cylinder>
+<a-cylinder position="0.3375 0 -0.12" radius="0.015" height="1.05" color="#1A2330" material="roughness: 0.5; metalness: 0.4"></a-cylinder>
+<a-cylinder position="0.5625 0 -0.12" radius="0.015" height="1.05" color="#1A2330" material="roughness: 0.5; metalness: 0.4"></a-cylinder>
+<a-cylinder position="0 0.38 -0.12" radius="0.015" height="1.35" rotation="0 0 90" color="#1A2330" material="roughness: 0.5; metalness: 0.4"></a-cylinder>
+<a-cylinder position="0 -0.38 -0.12" radius="0.015" height="1.35" rotation="0 0 90" color="#1A2330" material="roughness: 0.5; metalness: 0.4"></a-cylinder>
 
-<!-- alfeizar -->
+<!-- alfeizar: apoya sobre el marco inf y vuela hacia el interior -->
 <a-box
-    position="0 -0.57 0.03"
-    width="1.35"
-    height="0.08"
-    depth="0.10"
-    color="#34485C">
+    position="0 -0.585 -0.03"
+    width="1.55"
+    height="0.06"
+    depth="0.24"
+    color="#2C3D52" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.85; metalness: 0">
 </a-box>
 
-<!-- barra de la cortina -->
+<!-- barra de la cortina: mismo tono oscuro que el marco -->
 <a-cylinder
     position="0 0.58 0.12"
     radius="0.01"
     height="1.55"
     rotation="0 0 90"
-    color="#303B4A">
+    color="#2C3D52" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.85; metalness: 0.2">
 </a-cylinder>
 
 <!-- soporte izq -->
@@ -604,7 +803,7 @@
     width="0.04"
     height="0.04"
     depth="0.14"
-    color="#303B4A">
+    color="#2C3D52" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.85; metalness: 0">
 </a-box>
 
 <!-- soporte der-->
@@ -613,37 +812,57 @@
     width="0.04"
     height="0.04"
     depth="0.14"
-    color="#303B4A">
+    color="#2C3D52" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.85; metalness: 0">
 </a-box>
-  <a-gltf-model
-        src="#modelo-cortina"
-        position="0.02 -0.57 0.135"
-        rotation="0 0 0"
-        scale="0.6 0.5 0.5">
-    </a-gltf-model>
+    <a-entity id="pivote-cortina" position="0 0.58 0.12"
+            animation__viento-lado="property: rotation; from: 0 0 -1.4; to: 0 0 1.4; dur: 3600; dir: alternate; loop: true; easing: easeInOutSine">
+    <a-gltf-model
+          src="#modelo-cortina"
+          position="0.02 -1.15 0.015"
+          rotation="0 0 0"
+          scale="0.6 0.5 0.5"
+          animation__viento-frente="property: position; from: 0.02 -1.15 0.015; to: 0.02 -1.15 0.05; dur: 5200; dir: alternate; loop: true; easing: easeInOutSine">
+      </a-gltf-model>
+  </a-entity>
 </a-entity>
 <!-- Silla del escritorio -->
-<a-entity id="silla" position="1.1 0.5 -4.50">
+<a-entity id="silla" position="1.28 0.5 -4.90" mover-silla-caduco>
     <a-gltf-model
+        id="silla-modelo"
         src="#modelo-silla-de-escritorio"
         rotation="0 90 0"
         scale="0.5 0.5 0.5">
     </a-gltf-model>
-    <a-box id="tocar-silla" class="interactivo" mover-silla-caduco
-           position="0 0 0" width="0.60" height="0.90" depth="0.63"
-           material="color: #FFFFFF; transparent: true; opacity: 0; depthWrite: false; side: double">
+    <!-- Dos proxies: asiento y respaldo, calzados a la geometría real por
+         bandas de altura (respaldo = panel trasero z +0.15..+0.27 sobre
+         y 0.05). El modelo no se raycastea. Se mueven con #silla. -->
+    <a-box id="tocar-silla-asiento"
+        class="interactivo"
+        position="0 -0.045 -0.035"
+        width="0.42"
+        height="0.13"
+        depth="0.47"
+        material="color: #FFFFFF; transparent: true; opacity: 0; depthWrite: false; side: double">
+    </a-box>
+    <a-box id="tocar-silla-respaldo"
+        class="interactivo"
+        position="0 0.265 0.21"
+        width="0.38"
+        height="0.47"
+        depth="0.14"
+        material="color: #FFFFFF; transparent: true; opacity: 0; depthWrite: false; side: double">
     </a-box>
 </a-entity>
 
 <!-- Alfombra -->
-<a-box position="0.60 0.012 -3.30" width="2.04" height="0.024" depth="1.69" color="#61634E" material="roughness: 1"></a-box>
+<a-box position="0.60 0.012 -3.30" width="2.04" height="0.024" depth="1.69" color="#4C4D3C" material="roughness: 1"></a-box>
 <a-plane
     id="alfombra"
     position="0.60 0.026 -3.30"
     rotation="-90 0 0"
     width="2.00"
     height="1.65"
-    color="#7A7B5E"
+    color="#5E5F45"
     material="src: #textura-alfombra; roughness: 1; repeat: 1 1; metalness: 0">
 </a-plane>
 
@@ -655,7 +874,8 @@
         width="1.12"
         height="0.055"
         depth="0.36"
-        color="#34485C">
+        color="#2C3D52"
+        material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0">
     </a-box>
 
     <!-- Estante inferior -->
@@ -664,19 +884,21 @@
         width="0.84"
         height="0.055"
         depth="0.34"
-        color="#34485C">
+        color="#2C3D52"
+        material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0">
     </a-box>
 
     <!-- Planta importada -->
     <a-gltf-model
         id="planta-estante"
-        src="#modelo-planta"
+        src="#modelo-planta-cc0"
+        planta-grande="factor: 1.35"
         position="0.75 2.210 -5.47"
         rotation="0 20 0"
-        scale="0.80 0.80 0.80">
+        scale="1.00 1.00 1.00">
     </a-gltf-model>
     <a-box id="tocar-planta" class="interactivo" recuerdo-planta-caduco
-           position="0.80 2.36 -5.47" width="0.35" height="0.32" depth="0.30"
+           position="0.75 2.344 -5.47" width="0.28" height="0.28" depth="0.28"
            material="color: #FFFFFF; transparent: true; opacity: 0; depthWrite: false; side: double">
     </a-box>
 
@@ -684,9 +906,14 @@
     <a-entity id="portarretrato" position="0.84 1.885 -5.458" rotation="0 -8 0">
         <a-box width="0.18" height="0.205" depth="0.03" color="#2B313A"></a-box>
         <a-box width="0.152" height="0.176" depth="0.012" position="0 0 0.011" color="#DBD8D0"></a-box>
-        <a-image id="foto-portarretrato-imagen" class="interactivo" examinar-caduco="tipo: foto" src="#foto-portarretrato"
+        <a-image id="foto-portarretrato-imagen" src="#foto-portarretrato"
                  position="0 -0.010 0.018" width="0.124" height="0.124"
-                 material="shader: flat"></a-image>
+                 material="shader: standard; roughness: 0.9; metalness: 0"></a-image>
+        <!-- Proxy de clic: la foto visible (12 cm) es muy chica para
+             acertarle; cubre marco + margen. -->
+        <a-box id="tocar-foto" class="interactivo" examinar-caduco="tipo: foto"
+               position="0 -0.010 0.020" width="0.22" height="0.24" depth="0.02"
+               material="color: #FFFFFF; transparent: true; opacity: 0; depthWrite: false; side: double"></a-box>
         <a-box position="0 -0.097 0.006" width="0.148" height="0.018" depth="0.018" color="#4B3628"></a-box>
         <a-box position="0 -0.101 -0.010" width="0.16" height="0.010" depth="0.085"
                color="#2F3642"></a-box>
@@ -695,50 +922,33 @@
     </a-entity>
 </a-entity>
 
-<!-- Lámparas colgantes del dormitorio -->
-<a-entity id="foco-colgante-izquierdo" position="-0.32 2.70 -3.50">
+<!-- Lámpara colgante única al centro de la habitación -->
+<a-entity id="foco-colgante-izquierdo" position="0 2.70 -3.45">
     <!-- Roseta fijada contra el techo. -->
     <a-cylinder position="0 -0.040 0" radius="0.090" height="0.080"
-                color="#303B4A" material="metalness: 0.15; roughness: 0.85"></a-cylinder>
+                color="#121418" material="roughness: 1; metalness: 0"></a-cylinder>
     <a-cylinder position="0 -0.078 0" radius="0.110" height="0.012"
-                color="#4C5867" material="metalness: 0.12; roughness: 0.85"></a-cylinder>
+                color="#121418" material="metalness: 0; roughness: 0.85"></a-cylinder>
     <!-- Cable y unión con la pantalla. -->
-    <a-cylinder position="0 -0.255 0" radius="0.0045" height="0.345" color="#252D38"></a-cylinder>
-    <a-cylinder position="0 -0.445 0" radius="0.031" height="0.060" color="#4B5560"></a-cylinder>
-    <a-cylinder position="0 -0.478 0" radius="0.040" height="0.018" color="#887969"></a-cylinder>
+    <a-cylinder position="0 -0.255 0" radius="0.0045" height="0.345" color="#121418" material="metalness: 0; roughness: 0.9"></a-cylinder>
+    <a-cylinder position="0 -0.445 0" radius="0.031" height="0.060" color="#121418" material="metalness: 0; roughness: 0.85"></a-cylinder>
+    <a-cylinder position="0 -0.478 0" radius="0.040" height="0.018" color="#BDA576" material="metalness: 0; roughness: 0.6"></a-cylinder>
     <!-- Pantalla de metal, con el interior abierto hacia abajo. -->
     <a-cone position="0 -0.525 0" radius-top="0.048" radius-bottom="0.172"
             height="0.135" open-ended="true"
-            color="#39495A" material="side: double; metalness: 0.12; roughness: 0.9"></a-cone>
+            color="#121418" material="side: double; metalness: 0; roughness: 0.85"></a-cone>
     <a-cylinder position="0 -0.594 0" radius="0.172" height="0.010"
-                open-ended="true" color="#728092"></a-cylinder>
+                open-ended="true" color="#BDA576" material="metalness: 0; roughness: 0.6"></a-cylinder>
     <!-- Lámpara y foco de luz real, controlados por el interruptor. -->
     <a-sphere id="bombilla-izquierda" position="0 -0.507 0" radius="0.055"
               scale="0.78 1.02 0.78" color="#FFF4D7"
-              material="metalness: 0; roughness: 0.45; emissive: #FFF1B9"></a-sphere>
-    <a-light id="luz-foco-izquierdo" type="point" color="#F7E6C2" intensity="1.35"
-             distance="4.1" decay="1" position="0 -0.635 0"></a-light>
-</a-entity>
-
-<a-entity id="foco-colgante-derecho" position="0.52 2.70 -3.50">
-    <!-- La segunda roseta mantiene el mismo acabado; cuelga ligeramente más abajo. -->
-    <a-cylinder position="0 -0.040 0" radius="0.090" height="0.080"
-                color="#303B4A" material="metalness: 0.15; roughness: 0.85"></a-cylinder>
-    <a-cylinder position="0 -0.078 0" radius="0.110" height="0.012"
-                color="#4C5867" material="metalness: 0.12; roughness: 0.85"></a-cylinder>
-    <a-cylinder position="0 -0.295 0" radius="0.0045" height="0.425" color="#252D38"></a-cylinder>
-    <a-cylinder position="0 -0.525 0" radius="0.031" height="0.060" color="#4B5560"></a-cylinder>
-    <a-cylinder position="0 -0.558 0" radius="0.040" height="0.018" color="#887969"></a-cylinder>
-    <a-cone position="0 -0.605 0" radius-top="0.048" radius-bottom="0.172"
-            height="0.135" open-ended="true"
-            color="#39495A" material="side: double; metalness: 0.12; roughness: 0.9"></a-cone>
-    <a-cylinder position="0 -0.674 0" radius="0.172" height="0.010"
-                open-ended="true" color="#728092"></a-cylinder>
-    <a-sphere id="bombilla-derecha" position="0 -0.587 0" radius="0.055"
-              scale="0.78 1.02 0.78" color="#FFF4D7"
-              material="metalness: 0; roughness: 0.45; emissive: #FFF1B9"></a-sphere>
-    <a-light id="luz-foco-derecho" type="point" color="#F7E6C2" intensity="1.08"
-             distance="4.1" decay="1" position="0 -0.715 0"></a-light>
+              material="metalness: 0; roughness: 0.45; emissive: #FFF1B9; emissiveIntensity: 0.65"></a-sphere>
+    <a-light id="luz-foco-izquierdo" type="point" color="#F7E6C2" intensity="1.9"
+             distance="5.0" decay="1" position="0 -0.635 0"></a-light>
+    <a-box id="tocar-foco-techo" class="interactivo" position="0 -0.507 0"
+           width="0.16" height="0.16" depth="0.16"
+           material="color: #FFFFFF; transparent: true; opacity: 0; depthWrite: false; side: double">
+    </a-box>
 </a-entity>
 
 <!-- Pósteres -->
@@ -761,33 +971,40 @@
 <a-entity id="sector-puerta-derecha" ciclo-puerta-terror>
     <a-box id="pared-derecha-fondo"
            position="1.95 1.35 -5.04" width="0.10" height="2.70" depth="1.32"
-           color="#858A96"></a-box>
+           color="#858A96" material="src: #textura-pared; repeat: 1 2; roughness: 1; metalness: 0"></a-box>
     <a-box id="pared-derecha-frente"
            position="1.95 1.35 -2.17" width="0.10" height="2.70" depth="2.04"
-           color="#858A96"></a-box>
+           color="#858A96" material="src: #textura-pared; repeat: 1 2; roughness: 1; metalness: 0"></a-box>
     <a-box id="pared-derecha-dintel"
            position="1.95 2.46 -3.78" width="0.10" height="0.48" depth="1.22"
-           color="#858A96"></a-box>
+           color="#858A96" material="src: #textura-pared; repeat: 1 1; roughness: 1; metalness: 0"></a-box>
     <a-entity id="interruptor-luz" interruptor-luz-caduco position="1.89 1.28 -4.95">
         <a-box width="0.02" height="0.15" depth="0.10" color="#D8DCE3"></a-box>
         <a-box id="tecla-interruptor" class="interactivo" position="-0.012 0 0" width="0.012" height="0.07" depth="0.045"
                color="#F7F8FA" material="shader: standard; roughness: 0.9; metalness: 0"></a-box>
         <a-box id="area-interruptor" class="interactivo" position="-0.028 0 0"
                width="0.012" height="0.18" depth="0.14"
-               material="color: #FFFFFF; transparent: true; opacity: 0; depthWrite: false"></a-box>
+                               material="color: #FFFFFF; transparent: true; opacity: 0; depthWrite: false"></a-box>
     </a-entity>
 
     <a-box id="interior-oscuro-puerta"
            position="3.06 1.10 -3.78" width="0.025" height="2.20" depth="1.15"
-           color="#121926" material="roughness: 1"></a-box>
+           color="#070B11" material="roughness: 1; metalness: 0"></a-box>
     <a-box position="2.51 1.10 -4.355" width="1.12" height="2.20" depth="0.025"
-           color="#1B2330"></a-box>
+           color="#0A0E14" material="roughness: 1; metalness: 0"></a-box>
     <a-box position="2.51 1.10 -3.205" width="1.12" height="2.20" depth="0.025"
-           color="#1B2330"></a-box>
+           color="#0A0E14" material="roughness: 1; metalness: 0"></a-box>
     <a-box position="2.51 2.21 -3.78" width="1.12" height="0.025" depth="1.175"
-           color="#17202C"></a-box>
-    <a-box position="2.51 -0.010 -3.78" width="1.12" height="0.02" depth="1.175"
-           color="#131A24"></a-box>
+           color="#0A0E14" material="roughness: 1; metalness: 0"></a-box>
+    <!-- Figura del final, siempre visible (la puerta no la puede abrir el usuario). -->
+    <a-entity id="figura-final"
+              position="2.52 0.02 -3.78"
+              rotation="0 -90 0"
+              visible="true"
+              figura-final>
+    </a-entity>
+    <a-box position="2.51 0.006 -3.78" width="1.12" height="0.02" depth="1.175"
+           color="#070B11" material="roughness: 1; metalness: 0"></a-box>
 
     <a-plane id="pantalla-sombras-puerta"
              position="3.034 1.14 -3.78" rotation="0 -90 0"
@@ -795,40 +1012,53 @@
              material="shader: flat; color: #FFFFFF; side: double; transparent: true; opacity: 0.70; depthWrite: false">
     </a-plane>
 
-    <!-- Marco oscuro en tres piezas, con un umbral inferior. -->
-    <a-box position="1.87 1.12 -4.355" width="0.05" height="2.24" depth="0.065" color="#2F4052"></a-box>
-    <a-box position="1.87 1.12 -3.205" width="0.05" height="2.24" depth="0.065" color="#2F4052"></a-box>
-    <a-box position="1.87 2.23 -3.78" width="0.05" height="0.065" depth="1.21" color="#2F4052"></a-box>
-    <a-box position="1.90 0.015 -3.78" width="0.12" height="0.03" depth="1.18" color="#34485C"></a-box>
+    <!-- Jambas dentro del vano, a ras del muro (muro x 1.90-2.00). -->
+    <a-box position="1.95 1.12 -4.355" width="0.10" height="2.24" depth="0.065" color="#2C3D52" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0"></a-box>
+    <a-box position="1.95 1.12 -3.205" width="0.10" height="2.24" depth="0.065" color="#2C3D52" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0"></a-box>
+    <a-box position="1.95 2.23 -3.78" width="0.10" height="0.065" depth="1.21" color="#2C3D52" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0"></a-box>
+    <a-box position="1.90 0.015 -3.78" width="0.12" height="0.03" depth="1.18" color="#3E546C" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.85; metalness: 0"></a-box>
+    <!-- Contramarco visto desde la habitación, sobre la cara del muro. -->
+    <a-box position="1.895 1.12 -4.40" width="0.02" height="2.28" depth="0.10" color="#3E546C" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.85; metalness: 0"></a-box>
+    <a-box position="1.895 1.12 -3.16" width="0.02" height="2.28" depth="0.10" color="#3E546C" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.85; metalness: 0"></a-box>
+    <a-box position="1.895 2.27 -3.78" width="0.02" height="0.10" depth="1.34" color="#3E546C" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.85; metalness: 0"></a-box>
 
-    <a-entity id="puerta-pivote" position="1.853 0.035 -3.255"
+    <a-entity id="puerta-pivote" position="1.935 0.035 -3.255"
               animation__abrir="property: rotation; from: 0 0 0; to: 0 -7 0; dur: 1800; easing: easeInOutSine; startEvents: puerta-abrir; autoplay: false"
-              animation__cerrar="property: rotation; from: 0 -7 0; to: 0 0 0; dur: 720; easing: easeInOutSine; startEvents: puerta-cerrar; autoplay: false">
+              animation__cerrar="property: rotation; from: 0 -7 0; to: 0 0 0; dur: 720; easing: easeInOutSine; startEvents: puerta-cerrar; autoplay: false"
+              animation__abrir_total="property: rotation; from: 0 -7 0; to: 0 -85 0; dur: 1200; easing: easeInOutSine; startEvents: abrir-total; autoplay: false">
 
         <a-box id="puerta-hoja" class="interactivo"
-               position="0 1.080 -0.5225" width="0.052" height="2.13" depth="1.045"
-               color="#24374C" material="roughness: 0.88"></a-box>
+               position="0 1.080 -0.535" width="0.052" height="2.13" depth="1.18"
+               color="#5A6E85" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.85; metalness: 0"></a-box>
 
         <!-- Relieves sobre la cara que mira hacia la habitación. -->
-        <a-box position="-0.029 1.51 -0.525" width="0.008" height="0.96" depth="0.88" color="#3D536B"></a-box>
-        <a-box position="-0.035 1.51 -0.525" width="0.007" height="0.89" depth="0.80" color="#2B4056"></a-box>
-        <a-box position="-0.029 0.49 -0.525" width="0.008" height="0.66" depth="0.88" color="#3D536B"></a-box>
-        <a-box position="-0.035 0.49 -0.525" width="0.007" height="0.59" depth="0.80" color="#2B4056"></a-box>
+        <a-box position="-0.029 1.51 -0.535" width="0.008" height="0.96" depth="0.88" color="#4A5D75" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.85; metalness: 0"></a-box>
+        <a-box position="-0.035 1.51 -0.535" width="0.007" height="0.89" depth="0.80" color="#33455B" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0"></a-box>
+        <a-box position="-0.029 0.49 -0.535" width="0.008" height="0.66" depth="0.88" color="#4A5D75" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.85; metalness: 0"></a-box>
+        <a-box position="-0.035 0.49 -0.535" width="0.007" height="0.59" depth="0.80" color="#33455B" material="src: #textura-puerta-madera; repeat: 1 1; roughness: 0.9; metalness: 0"></a-box>
 
-        <a-cylinder position="-0.038 1.035 -0.893" radius="0.050" height="0.012"
+        <a-cylinder class="interactivo manija-puerta" position="-0.038 1.035 -0.963" radius="0.050" height="0.012"
                     rotation="0 0 90" color="#8E784F"></a-cylinder>
-        <a-cylinder position="-0.053 1.035 -0.893" radius="0.019" height="0.027"
+        <a-cylinder class="interactivo manija-puerta" position="-0.0665 1.035 -0.963" radius="0.019" height="0.055"
                     rotation="0 0 90" color="#BDA576"></a-cylinder>
-        <a-box position="-0.079 1.035 -0.818" width="0.028" height="0.023" depth="0.150"
-               color="#BDA576"></a-box>
-        <a-cylinder position="-0.044 0.932 -0.893" radius="0.009" height="0.013"
+        <a-entity id="pivote-palanca" position="-0.079 1.035 -0.963"
+                   animation__manija_baja="property: rotation; from: 0 0 0; to: 28 0 0; dur: 150; easing: easeInQuad; startEvents: manija-presionar; autoplay: false"
+                   animation__manija_sube="property: rotation; from: 28 0 0; to: 0 0 0; dur: 340; delay: 190; easing: easeOutQuad; startEvents: manija-presionar; autoplay: false">
+            <a-box class="interactivo manija-puerta" position="0 0 0.075" width="0.028" height="0.023" depth="0.150"
+                   color="#BDA576"></a-box>
+        </a-entity>
+        <a-cylinder class="interactivo manija-puerta" position="-0.044 0.932 -0.963" radius="0.009" height="0.013"
                     rotation="0 0 90" color="#151D29"></a-cylinder>
+        <!-- Proxy invisible: agranda la zona de click de la manija sin cambiar su apariencia. -->
+        <a-box class="interactivo manija-puerta" position="-0.06 1.035 -0.90"
+               width="0.14" height="0.30" depth="0.30"
+               material="color: #FFFFFF; transparent: true; opacity: 0; depthWrite: false; side: double"></a-box>
 
-        <a-cylinder position="0.038 1.035 -0.893" radius="0.050" height="0.012"
+        <a-cylinder position="0.038 1.035 -0.963" radius="0.050" height="0.012"
                     rotation="0 0 90" color="#8E784F"></a-cylinder>
-        <a-cylinder position="0.053 1.035 -0.893" radius="0.019" height="0.027"
+        <a-cylinder position="0.053 1.035 -0.963" radius="0.019" height="0.027"
                     rotation="0 0 90" color="#BDA576"></a-cylinder>
-        <a-box position="0.079 1.035 -0.818" width="0.028" height="0.023" depth="0.150"
+        <a-box position="0.079 1.035 -0.888" width="0.028" height="0.023" depth="0.150"
                color="#BDA576"></a-box>
     </a-entity>
 </a-entity>
@@ -848,5 +1078,244 @@
         </div>
     </div>
     <div id="mensaje-caduco" role="status" aria-live="polite"></div>
+    <script>
+    (function () {
+        // Pantalla completa sobre <html> para que los overlays (visor, mensajes, botones) sigan visibles.
+        var btn = document.getElementById('btn-full');
+        if (!btn) return;
+        var raiz = document.documentElement;
+        if (!(raiz.requestFullscreen || raiz.webkitRequestFullscreen)) { btn.style.display = 'none'; return; }
+        function enFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+        function pintar() { btn.textContent = enFull() ? 'SALIR FULL' : 'PANTALLA FULL'; }
+        btn.addEventListener('click', function (e) {
+            if (e.stopPropagation) e.stopPropagation();
+            if (enFull()) {
+                var salir = document.exitFullscreen || document.webkitExitFullscreen;
+                try { salir.call(document); } catch (err) {}
+            } else {
+                var pedir = raiz.requestFullscreen || raiz.webkitRequestFullscreen;
+                try {
+                    var r = pedir.call(raiz);
+                    if (r && r.catch) r.catch(function () {});
+                } catch (err) {}
+            }
+        });
+        document.addEventListener('fullscreenchange', pintar);
+        document.addEventListener('webkitfullscreenchange', pintar);
+        pintar();
+    })();
+    </script>
+    <script>
+    (function () {
+        // Menú de arranque: el juego no empieza solo.
+        // COMENZAR queda bloqueado hasta que la escena y los assets estén
+        // cargados y los shaders compilados, para que la intro de la cama
+        // no se trabe por compilación/descarga a mitad de la animación.
+        var menu = document.getElementById('menu-inicio');
+        var btn = document.getElementById('btn-comenzar');
+        var estado = document.getElementById('carga-estado');
+        if (!menu || !btn) return;
+        // Ambiente del menú con el primer gesto (el navegador exige gesto).
+        var ambienteMenu = false;
+        function arrancarAmbienteMenu() {
+            if (ambienteMenu) return;
+            ambienteMenu = true;
+            if (window.CADUCOSonidos) window.CADUCOSonidos.activar();
+            if (window.CADUCOSonidos) window.CADUCOSonidos.iniciarLoop('viento');
+        }
+        document.addEventListener('pointerdown', arrancarAmbienteMenu);
+        document.addEventListener('keydown', arrancarAmbienteMenu);
+
+        var escena = document.querySelector('a-scene');
+        var assets = document.querySelector('a-assets');
+        var listoEscena = false;
+        var listoAssets = false;
+        var modelosListos = false;
+        var habilitado = false;
+
+        function pintarEstado(texto) {
+            if (estado) estado.textContent = texto;
+        }
+
+        function habilitar() {
+            if (habilitado) return;
+            habilitado = true;
+            btn.disabled = false;
+            btn.textContent = 'COMENZAR';
+            pintarEstado('');
+        }
+
+        function intentarHabilitar() {
+            if (listoEscena && listoAssets && modelosListos) {
+                // Precalentar el renderer: compila shaders y sube texturas
+                // mientras seguimos en el menú, no durante la intro.
+                try {
+                    if (escena && escena.renderer && escena.object3D && escena.camera) {
+                        escena.renderer.compile(escena.object3D, escena.camera);
+                    }
+                } catch (err) {}
+                pintarEstado('Afinando audio…');
+                var audioListo = (window.CADUCOSonidos && window.CADUCOSonidos.esperarCriticos)
+                    ? window.CADUCOSonidos.esperarCriticos(6000)
+                    : Promise.resolve();
+                audioListo.then(function () {
+                    // La intro termina mirando a la puerta: ese encuadre no
+                    // se vio nunca (en el menú se mira al techo) y su primer
+                    // render caía justo al girar. Se renderiza acá, tapado
+                    // por el menú, para que no trabe el giro.
+                    calentarVistas(function () {
+                        window.requestAnimationFrame(function () {
+                            window.requestAnimationFrame(habilitar);
+                        });
+                    });
+                });
+            }
+        }
+
+        // Mueve la cámara por los 2 encuadres de la intro que el menú no ve
+        // (incorporado mirando al frente, sentado mirando a la puerta) y deja
+        // unos frames en cada uno para que suban texturas y programas.
+        function calentarVistas(cb) {
+            try {
+                var cam = document.getElementById('camara-principal');
+                if (!cam || !cam.object3D) { cb(); return; }
+                var o = cam.object3D;
+                var pos0 = o.position.clone();
+                var rot0 = o.rotation.clone();
+                var vistas = [
+                    { p: [-0.98, 1.46, -4.24], yaw: Math.PI, pitch: 0.08 },
+                    { p: [-0.98, 1.46, -4.24], yaw: 4.56, pitch: -0.10 }
+                ];
+                var i = 0;
+                var frames = function (n, next) {
+                    if (n <= 0) { next(); return; }
+                    window.requestAnimationFrame(function () { frames(n - 1, next); });
+                };
+                var paso = function () {
+                    if (i >= vistas.length) {
+                        o.position.copy(pos0);
+                        o.rotation.copy(rot0);
+                        try { o.updateMatrixWorld(true); } catch (err) {}
+                        frames(2, cb);
+                        return;
+                    }
+                    var v = vistas[i++];
+                    o.position.set(v.p[0], v.p[1], v.p[2]);
+                    o.rotation.set(v.pitch, v.yaw, 0, 'YXZ');
+                    try { o.updateMatrixWorld(true); } catch (err2) {}
+                    frames(3, paso);
+                };
+                pintarEstado('Calentando vista…');
+                paso();
+            } catch (err3) { cb(); }
+        }
+
+        // Los <a-asset-item> "loaded" solo avisan que el archivo se descargó.
+        // El parseo del GLB + subida a GPU (model-loaded) pasa después y es
+        // lo que más traba la intro: se espera a los modelos reales.
+        function esperarModelos() {
+            var nodos = Array.prototype.slice.call(
+                document.querySelectorAll('a-gltf-model')
+            );
+            if (!nodos.length) { modelosListos = true; return; }
+            var restantes = nodos.length;
+            function pintarProgreso() {
+                pintarEstado('Cargando modelos (' + (nodos.length - restantes) + '/' + nodos.length + ')…');
+            }
+            function unoListo() {
+                restantes--;
+                if (restantes <= 0) {
+                    modelosListos = true;
+                    pintarEstado('Casi listo…');
+                    intentarHabilitar();
+                } else {
+                    pintarProgreso();
+                }
+            }
+            pintarProgreso();
+            nodos.forEach(function (nodo) {
+                try {
+                    if (nodo.getObject3D && nodo.getObject3D('mesh')) { unoListo(); return; }
+                } catch (err) {}
+                var done = false;
+                var fin = function () { if (!done) { done = true; unoListo(); } };
+                nodo.addEventListener('model-loaded', fin, { once: true });
+                nodo.addEventListener('model-error', fin, { once: true });
+            });
+            // Red de seguridad por modelo: si uno cuelga, no trabar el menú.
+            window.setTimeout(function () {
+                if (!modelosListos) {
+                    modelosListos = true;
+                    intentarHabilitar();
+                }
+            }, 25000);
+        }
+
+        if (escena) {
+            if (escena.hasLoaded) {
+                listoEscena = true;
+            } else {
+                escena.addEventListener('loaded', function () {
+                    listoEscena = true;
+                    intentarHabilitar();
+                }, { once: true });
+            }
+        } else {
+            listoEscena = true;
+        }
+        if (assets) {
+            if (assets.hasLoaded) {
+                listoAssets = true;
+            } else {
+                assets.addEventListener('loaded', function () {
+                    listoAssets = true;
+                    pintarEstado('Casi listo…');
+                    intentarHabilitar();
+                }, { once: true });
+                // El timeout de a-assets (30s) solo es informativo: NO se
+                // habilita con assets a medias, porque la intro se trabaría
+                // igual al llegar lo que falta. La red de seguridad final
+                // (abajo) decide cuándo soltar el botón de todos modos.
+                assets.addEventListener('timeout', function () {
+                    pintarEstado('Conexión lenta, seguimos cargando…');
+                }, { once: true });
+            }
+        } else {
+            listoAssets = true;
+        }
+        esperarModelos();
+        intentarHabilitar();
+        // Red de seguridad: nunca más de 30 s en CARGANDO.
+        window.setTimeout(habilitar, 30000);
+
+        btn.addEventListener('click', function (e) {
+            if (e.stopPropagation) e.stopPropagation();
+            if (btn.disabled) return;
+            menu.classList.add('oculto');
+            window.CADUCO_INICIADO = true;
+            if (window.CADUCOSonidos) window.CADUCOSonidos.activar();
+            // Corte limpio: el ambiente del menú no se comparte con el juego.
+            if (window.CADUCOSonidos) window.CADUCOSonidos.detenerLoop('viento');
+            if (window.CADUCOSonidos) window.CADUCOSonidos.iniciarAmbiente();
+            if (escena) escena.emit('caduco-comenzar');
+        });
+        // El título parpadea como la lámpara del techo al tocarlo.
+        var titulo = menu.querySelector('h1');
+        var parpadeando = false;
+        if (titulo) titulo.addEventListener('click', function (e) {
+            if (e.stopPropagation) e.stopPropagation();
+            if (parpadeando) return;
+            parpadeando = true;
+            if (window.CADUCOSonidos) window.CADUCOSonidos.activar();
+            if (window.CADUCOSonidos) window.CADUCOSonidos.reproducir('interruptorTecho');
+            [0.12, 0, 0.55, 0.18, 1].forEach(function (opacidad, i) {
+                window.setTimeout(function () {
+                    titulo.style.opacity = opacidad;
+                    if (i === 4) parpadeando = false;
+                }, i * 100);
+            });
+        });
+    })();
+</script>
 </body>
 </html>

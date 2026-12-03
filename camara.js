@@ -28,10 +28,19 @@ AFRAME.registerComponent('camara-orbital', {
             this.actualizarCamara = actualizarCamara;
             const enPOV = () => document.body.classList.contains('modo-pov');
             const escena = this.el.sceneEl;
+            // En PC (mouse + hover) la cámara sigue al cursor sin arrastrar.
+            // En táctil se mantiene el arrastrar con el dedo.
+            const esPC = !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
             const configurarControles = () => {
                 const canvas = escena.canvas;
                 canvas.addEventListener('pointerdown', (evento) => {
                     if (enPOV() || evento.button !== 0) return;
+                    // En PC no se inicia arrastre: el movimiento libre ya rota.
+                    if (esPC && (!evento.pointerType || evento.pointerType === 'mouse')) {
+                        anteriorX = evento.clientX;
+                        anteriorY = evento.clientY;
+                        return;
+                    }
                     arrastrando = true;
                     anteriorX = evento.clientX;
                     anteriorY = evento.clientY;
@@ -39,9 +48,10 @@ AFRAME.registerComponent('camara-orbital', {
                 });
                 canvas.addEventListener('pointermove', (evento) => {
                     if (enPOV()) { arrastrando = false; return; }
-                    if (!arrastrando) return;
-                    horizontal -= (evento.clientX - anteriorX) * 0.005;
-                    vertical += (evento.clientY - anteriorY) * 0.005;
+                    const esMousePC = esPC && (!evento.pointerType || evento.pointerType === 'mouse');
+                    if (!esMousePC && !arrastrando) return;
+                    horizontal -= (evento.clientX - anteriorX) * 0.0028;
+                    vertical += (evento.clientY - anteriorY) * 0.0028;
                     vertical = THREE.MathUtils.clamp(vertical, -0.2, 1.4);
                     anteriorX = evento.clientX;
                     anteriorY = evento.clientY;

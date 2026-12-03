@@ -10,7 +10,7 @@ AFRAME.registerComponent('textiles-cama', {
         var radio = 0.065;
 
         var geometriaColchon = new THREE.BoxGeometry(
-            anchoColchon, altoColchon, largoColchon, 12, 4, 18
+            anchoColchon, altoColchon, largoColchon, 6, 2, 8
         );
 
         var puntosColchon = geometriaColchon.attributes.position;
@@ -49,7 +49,7 @@ AFRAME.registerComponent('textiles-cama', {
         var colchon = new THREE.Mesh(
             geometriaColchon,
             new THREE.MeshStandardMaterial({
-                color: 0xB5BDC7,
+                color: 0xA8B2BE,
                 roughness: 1
             })
         );
@@ -59,7 +59,7 @@ AFRAME.registerComponent('textiles-cama', {
 
         // MATERIAL DE LA MANTA
         var materialManta = new THREE.MeshStandardMaterial({
-            color: 0x596D83,
+            color: 0xD9B899,
             roughness: 1,
             metalness: 0,
             side: THREE.DoubleSide
@@ -83,7 +83,7 @@ AFRAME.registerComponent('textiles-cama', {
 
                 textura.needsUpdate = true;
                 materialManta.map = textura;
-                materialManta.color.setHex(0xFFFFFF);
+                materialManta.color.setHex(0xD9B899);
                 materialManta.needsUpdate = true;
             };
 
@@ -98,124 +98,166 @@ AFRAME.registerComponent('textiles-cama', {
 
         // MANTA AMPLIA CON CAÍDA EN LOS COSTADOS
         
-        // MANTA CON BORDES CURVOS Y CAÍDA DE TELA
-        var geometriaManta = new THREE.PlaneGeometry(
-            2.20, 2.00, 80, 80
-        );
+        // MANTA CON BORDES CURVOS Y CAÍDA DE TELA.
+        // desorden 0 = tendida, 1 = destendida (siempre sobre la cama).
+        function geometriaManta(desorden) {
+            var geo = new THREE.PlaneGeometry(
+                2.20, 2.00, 48, 48
+            );
 
-        geometriaManta.rotateX(-Math.PI / 2);
+            geo.rotateX(-Math.PI / 2);
 
-        var puntosManta = geometriaManta.attributes.position;
+            var puntos = geo.attributes.position;
 
-        // Construye una curva redondeada que después
-        // continúa hacia abajo, como tela colgante.
-        function perfilCaida(distancia, radio) {
-            if (distancia <= 0) {
-                return { afuera: 0, baja: 0 };
-            }
+            // Construye una curva redondeada que después
+            // continúa hacia abajo, como tela colgante.
+            function perfilCaida(distancia, radio) {
+                if (distancia <= 0) {
+                    return { afuera: 0, baja: 0 };
+                }
 
-            var largoCurva = Math.PI * radio / 2;
+                var largoCurva = Math.PI * radio / 2;
 
-            if (distancia < largoCurva) {
-                var angulo = distancia / radio;
+                if (distancia < largoCurva) {
+                    var angulo = distancia / radio;
+
+                    return {
+                        afuera: radio * Math.sin(angulo),
+                        baja: radio * (1 - Math.cos(angulo))
+                    };
+                }
 
                 return {
-                    afuera: radio * Math.sin(angulo),
-                    baja: radio * (1 - Math.cos(angulo))
+                    afuera: radio,
+                    baja: radio + (distancia - largoCurva)
                 };
             }
 
-            return {
-                afuera: radio,
-                baja: radio + (distancia - largoCurva)
-            };
-        }
+            for (var j = 0; j < puntos.count; j++) {
+                var u = puntos.getX(j);
+                var v = puntos.getZ(j) + 0.42;
 
-        for (var j = 0; j < puntosManta.count; j++) {
-            var u = puntosManta.getX(j);
-            var v = puntosManta.getZ(j) + 0.42;
-
-            // Curvatura en ambos costados de la cama.
-            var lateral = perfilCaida(
-                Math.abs(u) - 0.64, 0.10
-            );
-
-            // Curvatura en el pie de la cama.
-            var frontal = perfilCaida(
-                v - 0.93, 0.10
-            );
-
-            // La tela se curva hacia afuera en los costados.
-            var x = Math.abs(u) > 0.64
-                ? Math.sign(u) * (0.64 + lateral.afuera)
-                : u;
-
-            // En el pie se curva hacia adelante
-            // y luego baja verticalmente.
-            var z = v > 0.93
-                ? 0.93 + frontal.afuera
-                : v;
-
-            // Caída combinada de costados y pie.
-            var caida = Math.max(
-                lateral.baja,
-                frontal.baja
-            ) + 0.04 * Math.min(
-                lateral.baja,
-                frontal.baja
-            );
-
-            // Arrugas suaves e irregulares.
-            var pliegues =
-                0.009 * Math.sin(14 * u + 4 * v) +
-                0.006 * Math.sin(23 * u - 6 * v);
-
-            var intensidadCaida = Math.min(
-                1, caida / 0.44
-            );
-
-            pliegues *= 1 - 0.45 * intensidadCaida;
-
-            // Doblez superior integrado en la tela.
-            var doblez = 0.016 * Math.exp(
-                -Math.pow((v + 0.47) / 0.08, 2)
-            );
-
-            // Pequeñas ondas en los bordes inferiores.
-            var ondasBorde =
-                0.014 * Math.sin(
-                    10 * u + 0.8 * Math.sin(3 * u)
-                ) * Math.pow(
-                    Math.min(1, frontal.baja / 0.43), 2
-                ) +
-                0.008 * Math.sin(12 * v) * Math.pow(
-                    Math.min(1, lateral.baja / 0.43), 2
+                // Curvatura en ambos costados de la cama.
+                var lateral = perfilCaida(
+                    Math.abs(u) - 0.64, 0.10
                 );
 
-            var y =
-                0.63 -
-                caida +
-                pliegues +
-                doblez +
-                ondasBorde;
+                // Curvatura en el pie de la cama.
+                var frontal = perfilCaida(
+                    v - 0.93, 0.10
+                );
 
-            puntosManta.setXYZ(j, x, y, z);
+                // La tela se curva hacia afuera en los costados.
+                var x = Math.abs(u) > 0.64
+                    ? Math.sign(u) * (0.64 + lateral.afuera)
+                    : u;
+
+                // En el pie se curva hacia adelante
+                // y luego baja verticalmente.
+                var z = v > 0.93
+                    ? 0.93 + frontal.afuera
+                    : v;
+
+                // Caída combinada de costados y pie.
+                var caida = Math.max(
+                    lateral.baja,
+                    frontal.baja
+                ) + 0.04 * Math.min(
+                    lateral.baja,
+                    frontal.baja
+                );
+
+                // Arrugas suaves e irregulares.
+                var pliegues = (1 + 0.8 * desorden) * (
+                    0.009 * Math.sin(14 * u + 4 * v) +
+                    0.006 * Math.sin(23 * u - 6 * v)
+                );
+
+                var intensidadCaida = Math.min(
+                    1, caida / 0.44
+                );
+
+                pliegues *= 1 - 0.45 * intensidadCaida;
+
+                // Doblez superior integrado en la tela.
+                var doblez = 0.016 * Math.exp(
+                    -Math.pow((v + 0.47) / 0.08, 2)
+                );
+
+                // Pequeñas ondas en los bordes inferiores.
+                var ondasBorde = (1 + 0.8 * desorden) * (
+                    0.014 * Math.sin(
+                        10 * u + 0.8 * Math.sin(3 * u)
+                    ) * Math.pow(
+                        Math.min(1, frontal.baja / 0.43), 2
+                    ) +
+                    0.008 * Math.sin(12 * v) * Math.pow(
+                        Math.min(1, lateral.baja / 0.43), 2
+                    )
+                );
+
+                // Destendida: tela juntada hacia los pies,
+                // siempre contenida sobre el colchón.
+                var monton = Math.exp(-Math.pow((z + 0.1) / 0.55, 2));
+                var enColchon = Math.max(0, Math.min(1, (0.675 - Math.abs(x)) / 0.10)) *
+                                Math.max(0, Math.min(1, (0.975 - Math.abs(z)) / 0.10));
+                var bultos = desorden * enColchon * (
+                    0.030 * Math.exp(-(Math.pow(u - 0.18, 2) + Math.pow(v - 0.25, 2)) / 0.015) +
+                    0.024 * Math.exp(-(Math.pow(u + 0.25, 2) + Math.pow(v + 0.10, 2)) / 0.010) +
+                    0.020 * Math.exp(-(Math.pow(u + 0.05, 2) + Math.pow(v - 0.80, 2)) / 0.012)
+                );
+
+                var y =
+                    0.63 -
+                    caida +
+                    pliegues +
+                    doblez +
+                    ondasBorde +
+                    0.05 * desorden * monton +
+                    bultos +
+                    0.05 * desorden;
+
+                // La junta solo corre la parte apoyada; el vuelo del pie
+                // queda igual que tendida.
+                var pesoJunta = 1 - Math.min(1, frontal.baja / 0.15);
+                z = z * (1 - 0.32 * desorden * pesoJunta) + 0.28 * desorden * pesoJunta;
+
+                // Piso de colisión: la tela nunca queda dentro del colchón.
+                // Lo que caería adentro se apoya sobre la superficie.
+                if (desorden > 0.5 && Math.abs(x) < 0.675 && z > -0.975 && z < 0.975 && y < 0.57) {
+                    y = 0.57;
+                }
+
+                puntos.setXYZ(j, x, y, z);
+            }
+
+            geo.computeVertexNormals();
+            return geo;
         }
 
-        geometriaManta.computeVertexNormals();
 
         var manta = new THREE.Mesh(
-            geometriaManta,
+            geometriaManta(1),
             materialManta
         );
 
         grupo.add(manta);
 
+        this.manta = manta;
+        this.desorden = 1;
+        this.alternarManta = function () {
+            this.desorden = this.desorden > 0.5 ? 0 : 1;
+            var vieja = this.manta.geometry;
+            this.manta.geometry = geometriaManta(this.desorden);
+            vieja.dispose();
+            return this.desorden;
+        };
+
 
         // ALMOHADAS MULLIDAS, NO ESFERAS APLASTADAS
         function hacerAlmohada(ancho, profundidad, color) {
-            var segmentos = 44;
-            var anillos = 12;
+            var segmentos = 28;
+            var anillos = 8;
             var vertices = [];
             var indices = [];
 
@@ -303,29 +345,20 @@ AFRAME.registerComponent('textiles-cama', {
             );
         }
 
-        // ALMOHADA IZQUIERDA
-        var almohadaIzq = hacerAlmohada(
-            0.63, 0.37, 0xCFD5DC
+        // ALMOHADA ÚNICA CENTRADA
+        var almohada = hacerAlmohada(
+            1.00, 0.38, 0xB9C3CD
         );
 
-        almohadaIzq.position.set(-0.30, 0, -0.78);
-        almohadaIzq.rotation.y = -0.07;
+        almohada.position.set(0, 0, -0.78);
+        almohada.rotation.y = 0.02;
 
-        grupo.add(almohadaIzq);
-
-        // ALMOHADA DERECHA
-        var almohadaDer = hacerAlmohada(
-            0.55, 0.35, 0xBCC7D2
-        );
-
-        almohadaDer.position.set(0.30, -0.007, -0.77);
-        almohadaDer.rotation.y = 0.09;
-
-        grupo.add(almohadaDer);
+        grupo.add(almohada);
 
         this.grupo = grupo;
         this.el.setObject3D('mesh', grupo);
     },
+
 
     remove: function () {
         if (!this.grupo) return;
@@ -343,5 +376,27 @@ AFRAME.registerComponent('textiles-cama', {
         });
 
         this.el.removeObject3D('mesh');
+    }
+});
+
+AFRAME.registerComponent('manta-caduco', {
+    init: function () {
+        var componente = this;
+        this.alClic = function (evento) {
+            if (evento && evento.stopPropagation) evento.stopPropagation();
+            var telas = document.querySelector('[textiles-cama]');
+            var comp = telas && telas.components ? telas.components['textiles-cama'] : null;
+            if (!comp || typeof comp.alternarManta !== 'function') return;
+            var desorden = comp.alternarManta();
+            if (window.CADUCOSonidos) window.CADUCOSonidos.reproducir(desorden > 0.5 ? 'interaccionAbrir' : 'interaccionCerrar');
+            if (window.CADUCOUI) {
+                window.CADUCOUI.mensaje(desorden > 0.5 ? 'Otra vez deshecha...' : 'Ahora sí, bien tendida.');
+            }
+        };
+        this.el.addEventListener('click', this.alClic);
+    },
+
+    remove: function () {
+        this.el.removeEventListener('click', this.alClic);
     }
 });

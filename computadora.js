@@ -1,3 +1,47 @@
+AFRAME.registerComponent('encender-pc-caduco', {
+    init: function () {
+        this.alClic = function (evento) {
+            if (evento && evento.stopPropagation) evento.stopPropagation();
+            var pantalla = document.getElementById('pantalla-computadora');
+            var comp = pantalla && pantalla.components ? pantalla.components['pantalla-interactiva'] : null;
+            if (comp) comp.cambiarEstado();
+        };
+        this.el.addEventListener('click', this.alClic);
+    },
+
+    remove: function () {
+        this.el.removeEventListener('click', this.alClic);
+    }
+});
+
+AFRAME.registerComponent('teclado-caduco', {
+    init: function () {
+        this.alClic = function (evento) {
+            if (evento && evento.stopPropagation) evento.stopPropagation();
+            if (window.CADUCOSonidos) window.CADUCOSonidos.reproducir('tecleo');
+        };
+        this.el.addEventListener('click', this.alClic);
+    },
+
+    remove: function () {
+        this.el.removeEventListener('click', this.alClic);
+    }
+});
+
+AFRAME.registerComponent('raton-caduco', {
+    init: function () {
+        this.alClic = function (evento) {
+            if (evento && evento.stopPropagation) evento.stopPropagation();
+            if (window.CADUCOSonidos) window.CADUCOSonidos.reproducir('raton');
+        };
+        this.el.addEventListener('click', this.alClic);
+    },
+
+    remove: function () {
+        this.el.removeEventListener('click', this.alClic);
+    }
+});
+
 AFRAME.registerComponent('pantalla-interactiva', {
     init: function () {
         var componente = this;
@@ -111,8 +155,10 @@ AFRAME.registerComponent('pantalla-interactiva', {
         if (!this.cristales.length || !this.texturas[numero]) return;
         var textura = this.texturas[numero];
         this.cristales.forEach(function (malla) {
+            // Solo cambia el uniform del mapa: NO poner
+            // material.needsUpdate = true acá, eso recompila el shader
+            // en cada fotograma del boot y traba todo.
             malla.material.map = textura;
-            malla.material.needsUpdate = true;
         });
         if (this.luzPc) {
             var intensidad = 0;
@@ -134,8 +180,10 @@ AFRAME.registerComponent('pantalla-interactiva', {
     detener: function () {
         if (this.temporizador !== null) window.clearTimeout(this.temporizador);
         if (this.intervalo !== null) window.clearInterval(this.intervalo);
+        if (this.temporizadorHum) window.clearTimeout(this.temporizadorHum);
         this.temporizador = null;
         this.intervalo = null;
+        this.temporizadorHum = null;
     },
 
     cambiarEstado: function () {
@@ -143,6 +191,14 @@ AFRAME.registerComponent('pantalla-interactiva', {
         this.detener();
         if (this.estado === 'apagada' || this.estado === 'apagando') {
             this.estado = 'encendiendo';
+            if (window.CADUCOSonidos) window.CADUCOSonidos.reproducir('pcEnciende');
+            // El hum arranca un poco después del clic, durante el boot.
+            this.temporizadorHum = window.setTimeout(function () {
+                componente.temporizadorHum = null;
+                if (componente.estado === 'encendiendo' && window.CADUCOSonidos) {
+                    window.CADUCOSonidos.iniciarLoop('pcHum');
+                }
+            }, 600);
             this.mostrar(1);
             var paso = 1;
             function siguiente() {
@@ -161,6 +217,8 @@ AFRAME.registerComponent('pantalla-interactiva', {
             this.temporizador = window.setTimeout(siguiente, 900);
         } else {
             this.estado = 'apagando';
+            if (window.CADUCOSonidos) window.CADUCOSonidos.detenerLoop('pcHum');
+            if (window.CADUCOSonidos) window.CADUCOSonidos.reproducir('pcApaga');
             this.mostrar(1);
             this.temporizador = window.setTimeout(function () {
                 componente.mostrar(0);
@@ -173,6 +231,7 @@ AFRAME.registerComponent('pantalla-interactiva', {
 
     remove: function () {
         this.detener();
+        if (window.CADUCOSonidos) window.CADUCOSonidos.detenerLoop('pcHum');
         this.el.removeEventListener('click', this.onClick);
         this.modelo.removeEventListener('model-loaded', this.onModeloCargado);
         this.cristales.forEach(function (malla) {
